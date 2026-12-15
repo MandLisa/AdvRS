@@ -42,7 +42,7 @@ def _(mo):
     | 1 | Look at the data | 👥 together | 7 min |
     | 2 | Linear regression: one band, then many bands | 👥 together, then 🧑‍💻 5 min on your own | 12 min |
     | 3 | The same regression as a single neuron | 👥 together, then 🧑‍💻 6 min on your own | 12 min |
-    | 4 | A small neural network, and the SNAP architecture | 👥 short intro, then 🧑‍💻 6 + 9 min on your own | 20 min |
+    | 4 | A small neural network: explore it yourself, build the SNAP architecture | 👥 short intro, then 🧑‍💻 6 + 25 min on your own | 40 min |
     | 5 | Overfitting | 🧑‍💻 6 min on your own | 9 min |
     | 6 (optional) | Random vs. spatial validation | 🧑‍💻 on your own, if you have time | 15 min |
 
@@ -288,32 +288,9 @@ def _(DATA, HIGHLIGHT, MODEL, df, pd, plt, show, mo):
 
 
 @app.cell(hide_code=True)
-def _(flow, mo, show):
-    mo.vstack([
-        mo.md(r"""
-    ### Background 3 · Where do the data come from?
-
-    Measuring LAI in the field takes a lot of time, so there are never enough field data to train a network for every place on Earth.
-    SNAP therefore learned from a **simulation**. **PROSAIL** is a computer model of a plant canopy. You tell it what the canopy looks like,
-    for example how many leaves there are and how green they are, and it computes how much light the canopy would reflect in each Sentinel-2 band.
-    """),
-        show(flow([
-            ("You set", "LAI, leaf greenness,\nsoil brightness"),
-            ("PROSAIL", "computes the light\nthe canopy reflects"),
-            ("One row of data", "Sentinel-2 reflectance\n+ the true LAI"),
-        ], title="One simulated pixel", height=2.4)),
-        mo.md(r"""
-    Repeat this for many different canopies, and you get a table: reflectance on one side, the true LAI on the other.
-    Our data were made exactly like this: 1500 simulated pixels. You don't need to know how PROSAIL works inside. For today, it is simply where our training data come from.
-    """),
-    ])
-    return
-
-
-@app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    🍪 *We discuss the background questions B1–B4 together. You find them in **Hungry minds** at the end, if you want to write down your answers later.*
+    🍪 *We discuss the background questions B1–B3 together. You find them in **Hungry minds** at the end, if you want to write down your answers later.*
     """)
     return
 
@@ -377,7 +354,12 @@ def _(DATA, df, plt, show):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **While you look** · Are neighbouring pixels similar, or random? Which relationship looks more like a straight line: LAI vs. B8, or LAI vs. NDVI? Keep both in mind: Part 2 and Part 6 come back to them.
+    **While you look**, check two things:
+
+    1. **In the LAI map:** pick one dark green dot and look at the dots right around it. Do they have a similar colour, so that you see patches (think of fields or forest stands)? Or does the colour jump randomly from one dot to the next? That tells you whether neighbouring pixels are similar.
+    2. **In the two scatter plots:** which relationship looks more like a straight line, LAI vs. B8 or LAI vs. NDVI?
+
+    Keep both answers in mind: Part 2 and Part 6 come back to them.
 
     🍪 *Hungry for more? Extra questions on this part wait in **Hungry minds** at the end.*
     """)
@@ -415,11 +397,13 @@ def _(mo):
     Learning a regression means finding the $w$ and $b$ that fit the data best.
     Before we do that, we put some pixels aside. We **train** the model on 70 % of the pixels and **test** it on the other 30 %, which the model never sees during training.
     For now we pick the test pixels at random. (We will question this choice in Part 6.)
+
+    ▶ **Run the cell below.** Its code is hidden: it splits the 1500 pixels at random into about 70 % training and 30 % test pixels (everyone in the room gets the same split). It also prepares two small helpers that compute the scores RMSE and R² and show them as a table.
     """)
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(df, mo, np):
     # Roll a dice for every pixel: a random number between 0 and 1.
     #    Below 0.3 → test pixel (about 30 %). Otherwise → training pixel.
@@ -468,12 +452,17 @@ def _(mo):
     **RMSE** (root mean squared error) is the typical size of the error, in the units of LAI (m² of leaves per m² of ground). Smaller is better.
     **R²** says how much of the variation in LAI the model explains. 1 is perfect. 0 means the model is no better than a lazy guess that always says "average LAI". (A really bad model can even go below 0.)
 
-    Now we fit a line. ✏️ Pick the input band(s):
+    Now we fit a line. ▶ **Run the next two cells.** Their code is hidden:
+
+    1. The first shows buttons to pick the input band(s).
+    2. The second fits a linear regression on the training pixels: it finds the best weights $w$ and the bias $b$. In Python this is a single line, `LinearRegression().fit(inputs, LAI)`. Then it predicts LAI for the test pixels and shows the score. With one input band it also draws the line.
+
+    ✏️ Then pick the input band(s) with the buttons. The result updates by itself.
     """)
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(all_bands, mo):
     band_sets = {
         "B8 (NIR)": ["B8"],
@@ -486,7 +475,7 @@ def _(all_bands, mo):
     return band_sets, bands_choice
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(
     DATA,
     LinearRegression,
@@ -648,12 +637,12 @@ def _(lr_sketch, mo, show):
     * **Large learning rate:** big steps. Training is fast at first, but the weights can jump over the minimum, and if the steps are too big the loss even grows.
     """),
         show(lr_sketch()),
-        mo.md("✏️ Pick a learning rate and watch both the loss and the weight w:"),
+        mo.md("▶ **Run the next two cells.** The first only shows buttons for the learning rate (its code is hidden). The second trains the neuron: read its code, it is the learning loop from above. ✏️ Then pick a learning rate and watch both the loss and the weight w."),
     ])
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     lr_choice = mo.ui.radio(
         options={"0.001": 0.001, "0.1": 0.1, "0.9": 0.9, "1.1": 1.1},
@@ -779,9 +768,9 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## Part 4 · A small neural network  ⏱ ~20 min
+    ## Part 4 · A small neural network  ⏱ ~40 min
 
-    👥 **Short intro together**, then 🧑‍💻 **your turn** in 4a and in 4b.
+    👥 **Short intro together**, then 🧑‍💻 **your turn**: a short task in 4a, then about 25 minutes of exploring on your own in 4b. This is the heart of today's practical.
 
     Now we add a **hidden layer**, the step from one neuron to a network. To keep things readable we use helper functions:
 
@@ -888,13 +877,15 @@ def _(activation_sketch, mo, show):
 
     All of them except the first one are **bent** (nonlinear). That is what lets a network draw curves.
 
-    ✏️ Change the number of hidden neurons and the activation function:
+    ▶ **Run the next two cells.** The first only shows the controls (its code is hidden). The second trains a single neuron and a small network and draws both; its code is visible.
+
+    ✏️ Then change the number of hidden neurons and the activation function:
     """),
     ])
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     hidden_4a = mo.ui.slider(steps=[1, 2, 4, 16, 64], value=16, label="**Hidden neurons**", show_value=True)
     activation_4a = mo.ui.radio(
@@ -1004,18 +995,24 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ### 4b · All bands as input, and the SNAP architecture
+    ### 4b · Explore on your own
 
-    🧑‍💻 **Your turn · 9 min** · Work through this part on your own, up to Questions 4.4–4.5.
+    🧑‍💻 **Your turn · 25 min** · This is your longest stretch on your own today. Work alone or with your neighbour, at your own pace. Five short missions below guide you, and you write your answers into the notebook. We meet again for the check-in at the end.
 
-    Now we use several bands, just like the linear regression at the end of Part 2. Does the network beat the linear regression?
+    Now the network gets several bands as input, just like the linear regression at the end of Part 2. You set up the network with the controls below. The cell after them builds it, trains it, and compares it with the linear regression on the same bands.
 
-    ✏️ Change the settings of the network. Then **build the SNAP architecture**: SNAP bands, 1 hidden layer, 5 neurons, tanh.
+    ▶ **Run the next three cells.**
+
+    1. The first shows the controls. Its code is hidden.
+    2. The second builds and trains your network. Its code is visible: read it, it is the same recipe as in 4a.
+    3. The third is your **logbook**: every network you train is added there as one row, so you can compare your runs. Its code is hidden.
+
+    After that, everything updates by itself whenever you change a control.
     """)
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(all_bands, mo, snap_bands):
     inputs_4b = mo.ui.radio(
         options={"all 10 bands": all_bands, "SNAP bands (B3–B7, B8A, B11, B12)": snap_bands},
@@ -1033,12 +1030,16 @@ def _(all_bands, mo, snap_bands):
         inline=True,
     )
     epochs_4b = mo.ui.slider(steps=[50, 100, 250, 500, 1000, 2000], value=500, label="**Epochs**", show_value=True)
+
+    # the logbook: remembers every network you train (shown below the training cell)
+    get_runs, set_runs = mo.state({})
+
     mo.vstack([
         inputs_4b,
         mo.hstack([hidden_4b, layers_4b, activation_4b], justify="start", gap=3),
         mo.hstack([lr_4b, epochs_4b], justify="start", gap=3),
     ])
-    return activation_4b, epochs_4b, hidden_4b, inputs_4b, layers_4b, lr_4b
+    return activation_4b, epochs_4b, get_runs, hidden_4b, inputs_4b, layers_4b, lr_4b, set_runs
 
 
 @app.cell
@@ -1058,6 +1059,7 @@ def _(
     plt,
     predict,
     results_table,
+    set_runs,
     show,
     test,
     to_tensors,
@@ -1086,6 +1088,21 @@ def _(
     _pred_lin = _linreg.predict(test[bands_4b])
     _pred_net = predict(_net, _X_test)
 
+    # the scores of both models on the test pixels
+    _rmse_lin, _r2_lin = evaluate(test.LAI, _pred_lin)
+    _rmse_net, _r2_net = evaluate(_y_test, _pred_net)
+
+    # write this run into your logbook (the same settings twice = still one row)
+    _settings = (
+        "all 10" if len(bands_4b) == 10 else "SNAP",
+        f"{layers_4b.value} × {hidden_4b.value}",
+        activation_4b.value,
+        lr_4b.value,
+        epochs_4b.value,
+    )
+    _scores = (_n_weights, _history["train"][-1], _history["val"][-1], _r2_net)
+    set_runs(lambda runs: {**runs, _settings: _scores})
+
     # predicted vs. true LAI: a perfect model would put every dot on the grey 1:1 line
     _fig, _axes = plt.subplots(1, 2, figsize=(10, 4), sharey=True)
     for _ax, _pred, _name in zip(_axes, [_pred_lin, _pred_net], ["linear regression", "neural network"]):
@@ -1101,8 +1118,8 @@ def _(
             show(plot_history(_history, f"{layers_4b.value} hidden layer(s) with {hidden_4b.value} neurons")),
             mo.vstack([
                 results_table([
-                    (f"linear regression, {len(bands_4b)} bands", *evaluate(test.LAI, _pred_lin)),
-                    (f"neural network, {len(bands_4b)} bands", *evaluate(_y_test, _pred_net)),
+                    (f"linear regression, {len(bands_4b)} bands", _rmse_lin, _r2_lin),
+                    (f"neural network, {len(bands_4b)} bands", _rmse_net, _r2_net),
                 ]),
                 mo.md(f"The network has **{_n_weights}** weights and biases."),
             ]),
@@ -1113,18 +1130,64 @@ def _(
 
 
 @app.cell(hide_code=True)
+def _(get_runs, mo):
+    # one table row for every network trained in 4b; the best test R² gets a star
+    _runs = get_runs()
+    if not _runs:
+        _logbook = mo.md("**Logbook** · no runs yet.")
+    else:
+        _best = max(_r[3] for _r in _runs.values())
+        _lines = [
+            "**Logbook** · every network you trained in 4b, in the order you tried them",
+            "",
+            "| # | bands | layers × neurons | activation | learning rate | epochs | weights | training loss | test loss | test R² |",
+            "|---|---|---|---|---|---|---|---|---|---|",
+        ]
+        for _i, (_s, _r) in enumerate(_runs.items(), start=1):
+            _star = " ★" if _r[3] == _best else ""
+            _lines.append(
+                f"| {_i} | {_s[0]} | {_s[1]} | {_s[2]} | {_s[3]} | {_s[4]} | {_r[0]} | {_r[1]:.2f} | {_r[2]:.2f} | {_r[3]:.2f}{_star} |"
+            )
+        _logbook = mo.md("\n".join(_lines))
+    _logbook
+    return
+
+
+@app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ✏️ **Task 4.3** · Play with the settings: more or fewer neurons, 1 or 3 layers, a learning rate of `0.1` or `0.0001`, more epochs. Which setting makes things worse?
+    #### Five missions · about 25 min
 
-    ✏️ **Task 4.4** · Build the SNAP architecture (SNAP bands, 1 layer, 5 neurons, tanh, learning rate 0.01, 500 epochs).
+    Write your answers into the cell **below the missions** (double-click it to edit). Settings and numbers are enough, plus one or two sentences where a question asks *why*.
+    The logbook above keeps the numbers of every run for you.
 
-    💬 **Questions 4.4–4.5**
+    **Mission 1 · Warm-up** (3 min) · Keep the default settings: all 10 bands, 2 layers × 32 neurons, ReLU, learning rate 0.01, 500 epochs.
 
-    * **4.4** · Compare the SNAP architecture with the default network (2 layers × 32 neurons). How many weights does each have, and how do they score?
-    * **4.5** · The SNAP network is tiny. Why might its developers have chosen such a small network for a product used worldwide? (Make a guess. Part 6 will help.)
+    * 💬 **4.3** · Compare the two plots of predicted vs. true LAI. Where does the linear regression make systematic errors: at low LAI, at high LAI? Does the network fix them?
 
-    🔔 **Check-in** · How many weights do the SNAP network and the default network have, and which one scores better?
+    **Mission 2 · How big does the network need to be?** (6 min)
+
+    * ✏️ Make the network small: 1 layer with 2, then 4, then 8 neurons. Then make it big: 3 layers × 128 neurons. Finally train the big one for 2000 epochs.
+    * 💬 **4.4** · How many weights does each network have? Do more weights give a better test R²? What do the two loss curves of the big network do with 2000 epochs?
+
+    **Mission 3 · Learning rate and epochs** (6 min) · Go back to 2 layers × 32 neurons, ReLU.
+
+    * ✏️ Try the learning rates 0.1, 0.001 and 0.0001 (500 epochs each). Then 0.0001 with 2000 epochs. Then 0.01 with only 50 epochs.
+    * 💬 **4.5** · Which settings have not finished learning, and how can you see that in the loss curves? What changes with the large learning rate 0.1?
+
+    **Mission 4 · The SNAP network** (4 min)
+
+    * ✏️ Build the SNAP architecture: SNAP bands, 1 layer × 5 neurons, tanh, learning rate 0.01, 500 epochs.
+    * 💬 **4.6** · How many weights does it have, compared with the default network? How much worse is its test R²?
+    * 💬 **4.7** · SNAP is used worldwide, on billions of pixels. Why might its developers have chosen such a small network? (A guess is fine. Part 6 will help.)
+
+    **Mission 5 · Your champion** (6 min)
+
+    * ✏️ Find the network with the best test R². If two are equally good, the one with fewer weights wins. The logbook marks your best run with ★.
+    * 💬 **4.8** · Write down your champion: its settings, its number of weights and its test R².
+    * 💬 **4.9** · You picked your champion by looking at the test R² again and again. Is its test R² still an honest exam for pixels the model has never seen? (Part 5 comes back to this.)
+
+    🔔 **Check-in** · We collect the champions from the room: who found the best test R², and with how few weights? And why might SNAP be so small?
 
     🍪 *Hungry for more? Extra questions on this part wait in **Hungry minds** at the end.*
     """)
@@ -1136,9 +1199,34 @@ def _(mo):
     mo.md(r"""
     ✍️ **Your answers**
 
-    **4.4** · *(your answer)*
+    **4.3** · *(your answer)*
+
+    **4.4**
+
+    | network | weights | test R² |
+    |---|---|---|
+    | 1 × 2 |  |  |
+    | 1 × 4 |  |  |
+    | 1 × 8 |  |  |
+    | 2 × 32 (default) |  |  |
+    | 3 × 128, 500 epochs |  |  |
+    | 3 × 128, 2000 epochs |  |  |
+
+    *(your answer)*
 
     **4.5** · *(your answer)*
+
+    **4.6** · *(your answer)*
+
+    **4.7** · *(your answer)*
+
+    **4.8 · My champion**
+
+    | bands | layers × neurons | activation | learning rate | epochs | weights | test R² |
+    |---|---|---|---|---|---|---|
+    |  |  |  |  |  |  |  |
+
+    **4.9** · *(your answer)*
     """)
     return
 
@@ -1178,12 +1266,14 @@ def _(mo):
     > That makes the score a bit too optimistic, because we chose the settings that happened to work well on exactly these pixels.
     > In a real project you keep **three** groups: *training* pixels (to learn the weights), *validation* pixels (to choose settings and to stop training at the right moment), and *test* pixels that stay locked away until the very end.
 
-    ✏️ Change the number of training pixels:
+    ▶ **Run the next two cells.** The first only shows a slider (its code is hidden). The second trains the network and draws the learning curves.
+
+    ✏️ Then change the number of training pixels:
     """)
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     n_train_choice = mo.ui.slider(steps=[25, 50, 100, 300, 1000], value=25, label="**Training pixels**", show_value=True)
     n_train_choice
@@ -1298,12 +1388,14 @@ def _(mo):
 
     We train **two networks** on both splits: your default network from Part 4b (2 layers × 32 neurons, ReLU, all bands) and the SNAP architecture (1 layer × 5 neurons, tanh, SNAP bands).
 
+    ▶ **Run the next cells in order.** The first only shows a menu to pick the test region (its code is hidden).
+
     ✏️ Pick the test region for the spatial split:
     """)
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     region_choice = mo.ui.dropdown(
         options={
@@ -1424,7 +1516,7 @@ def _(mo):
 
     * **6.1** · Why are the results of the spatial split lower, although we use the same networks and the same data?
     * **6.3** · You want to make an LAI map for a whole region, including areas without field data. Which number would you report, and why?
-    * **6.4** · Go back to question 4.5. Would you now give a different answer? And how should a product like SNAP be tested before people use it?
+    * **6.4** · Go back to question 4.7. Would you now give a different answer? And how should a product like SNAP be tested before people use it?
 
     🍪 *Hungry for more? Extra questions on this part wait in **Hungry minds** at the end.*
     """)
@@ -1477,7 +1569,6 @@ def _(mo):
     * **B1** · A winter wheat field in early spring and the same field in early summer: which one has the higher LAI, and roughly which values would you expect?
     * **B2** · Look at the figure in Background 2. Which bands change most when LAI increases, and in which direction?
     * **B3** · Make a prediction: in the red band, the difference between LAI 3–4.5 and LAI > 4.5 is already very small. What does this mean for NDVI in dense canopies?
-    * **B4** · Training on simulated data has a big advantage, but also a risk. Name one of each.
     """)
     return
 
@@ -1492,10 +1583,6 @@ def _(mo):
     **B2** · *(your answer)*
 
     **B3** · *(your answer)*
-
-    **B4 advantage** · *(your answer)*
-
-    **B4 risk** · *(your answer)*
     """)
     return
 
@@ -1505,7 +1592,7 @@ def _(mo):
     mo.md(r"""
     💬 **Part 1 · Look at the data**
 
-    * **1.1** · Look at the maps. Are neighbouring pixels similar or random? Why could that matter when we test a model?
+    * **1.1** · Look at the LAI map. Do neighbouring dots have a similar colour and form patches, or does the colour jump randomly from dot to dot? Why could that matter when we test a model?
     * **1.2** · Which relationship looks more like a straight line: LAI vs. B8 or LAI vs. NDVI?
     * **1.3** · Was your prediction from question B3 right?
     """)
@@ -1572,7 +1659,7 @@ def _(mo):
     💬 **Part 4 · A small neural network**
 
     * **4.1** · In Part 4a: why can the network follow the curve, but the single neuron can't? What changes when you add more hidden neurons?
-    * **4.3** · In Part 4b, look at the left plot (linear regression). Where does it make systematic errors? Does the network fix this?
+    * **4.10** · Your network only gets the 10 reflectance values of one single pixel. Which information about that pixel can it never use, however big you make the network?
     """)
     return
 
@@ -1584,7 +1671,7 @@ def _(mo):
 
     **4.1** · *(your answer)*
 
-    **4.3** · *(your answer)*
+    **4.10** · *(your answer)*
     """)
     return
 
