@@ -118,7 +118,7 @@ def _(mo):
 
 @app.cell
 def _():
-    # 🧰 Our toolbox for today. You don't need to know all of these by heart:
+    # Our toolbox for today. You don't need to know all of these by heart:
     import io  # lets us read an uploaded file from memory
     import os  # lets us check whether a file exists
 
@@ -131,7 +131,7 @@ def _():
     from sklearn.neighbors import NearestNeighbors  # finds the closest point (used in Part 6)
     from torch import nn  # nn = "neural network" building blocks
 
-    # 🎨 colours from the lecture slides, so everything looks the same
+    # colours from the lecture slides, so everything looks the same
     DATA = "#1F6F8B"  # blue: the data (pixels)
     MODEL = "#50164A"  # purple: the model
     HIGHLIGHT = "#B8924A"  # gold: things to look at
@@ -147,7 +147,7 @@ def _():
         return out
 
 
-    # 💡 A marimo rule you will see everywhere: names that start with an underscore,
+    # A marimo rule you will see everywhere: names that start with an underscore,
     #    like `_fig` or `_rmse`, only exist inside their own cell. That way, two cells
     #    can both have a `_fig` without getting in each other's way.
     return (
@@ -180,7 +180,7 @@ def _(mo, os):
 
 @app.cell
 def _(FILE, io, mo, os, pd, upload):
-    # 📂 Plan A: the file is in the same folder. Plan B: someone uploaded it.
+    # Plan A: the file is in the same folder. Plan B: someone uploaded it.
     if os.path.exists(FILE):
         df = pd.read_csv(FILE)
     elif upload.value:
@@ -192,7 +192,7 @@ def _(FILE, io, mo, os, pd, upload):
     mo.stop(df is None, mo.md("⬆️ **Upload the CSV file above to start.**"))
 
     # `df` (short for "data frame") is our table: one row per pixel
-    mo.vstack([mo.md(f"**{len(df)} pixels loaded** 🎉 Browse the table:"), df])
+    mo.vstack([mo.md(f"**{len(df)} pixels loaded.** Browse the table:"), df])
     return (df,)
 
 
@@ -371,7 +371,7 @@ def _(DATA, df, plt, show):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    👀 **While you look** · Are neighbouring pixels similar, or random? Which relationship looks more like a straight line: LAI vs. B8, or LAI vs. NDVI? Keep both in mind: Part 2 and Part 6 come back to them.
+    **While you look** · Are neighbouring pixels similar, or random? Which relationship looks more like a straight line: LAI vs. B8, or LAI vs. NDVI? Keep both in mind: Part 2 and Part 6 come back to them.
 
     🍪 *Hungry for more? Extra questions on this part wait in **Hungry minds** at the end.*
     """)
@@ -415,7 +415,7 @@ def _(mo):
 
 @app.cell
 def _(df, mo, np):
-    # 🎲 Roll a dice for every pixel: a random number between 0 and 1.
+    # Roll a dice for every pixel: a random number between 0 and 1.
     #    Below 0.3 → test pixel (about 30 %). Otherwise → training pixel.
     #    The seed (0) makes sure everyone in the room gets the SAME "random" split.
     _rng = np.random.default_rng(0)
@@ -499,10 +499,10 @@ def _(
 ):
     bands = bands_choice.value  # the input band(s), chosen with the buttons above
 
-    # ✨ The whole "learning" happens in this one line: find the best w's and b
+    # The whole "learning" happens in this one line: find the best w's and b
     linreg = LinearRegression().fit(train[bands], train.LAI)
 
-    # 🧪 Now the exam: predict LAI for the test pixels the model has never seen
+    # Now the exam: predict LAI for the test pixels the model has never seen
     _rmse, _r2 = evaluate(test.LAI, linreg.predict(test[bands]))
 
     _text = mo.md(
@@ -510,7 +510,7 @@ def _(
     )
     _out = [_text, results_table([(f"linear regression {bands}", _rmse, _r2)])]
 
-    # 📈 With one input band we can draw the line. With 10 bands we'd need 11 dimensions… 🤯
+    # With one input band we can draw the line. With 10 bands we'd need 11 dimensions…
     if len(bands) == 1:
         _band = bands[0]
         _xs = np.linspace(df[_band].min(), df[_band].max(), 50)  # 50 x-values from min to max
@@ -679,7 +679,7 @@ def _(
 
     _X_train, _y_train, _X_test, _y_test = to_tensors(train, test, ["B8"])
 
-    # 🧠 Meet our neuron! 1 input (B8), 1 output (LAI): it computes ŷ = w · x + b
+    # Meet our neuron! 1 input (B8), 1 output (LAI): it computes ŷ = w · x + b
     torch.manual_seed(0)  # same random start for everyone
     neuron = nn.Linear(1, 1)  # w and b start with random values: the neuron knows nothing yet
 
@@ -689,7 +689,7 @@ def _(
     _losses = []  # notebook to keep track of the loss…
     _ws = []  # …and of the weight w, after every epoch
 
-    # 🔁 The learning loop: the same four steps, again and again
+    # The learning loop: the same four steps, again and again
     for _epoch in range(epochs):
         _y_pred = neuron(_X_train)  # 1. predict
         _loss = _loss_fn(_y_pred, _y_train)  # 2. measure the error
@@ -702,7 +702,7 @@ def _(
     _w = neuron.weight.item()
     _b = neuron.bias.item()
 
-    # 🏁 The finish line: the same line, found directly (no steps) by linear regression
+    # The finish line: the same line, found directly (no steps) by linear regression
     _check = LinearRegression().fit(_X_train.numpy(), _y_train.numpy())
     _w_check = _check.coef_[0][0]
     _b_check = _check.intercept_[0]
@@ -722,7 +722,7 @@ def _(
     _ax2.set_xlabel("epoch")
     _ax2.set_ylabel("weight w")
     _ax2.set_title("how the weight w changes")
-    if abs(_ws[-1]) > 10:  # 💥 training exploded: squeeze the y-axis so we still see something
+    if abs(_ws[-1]) > 10:  # training exploded: squeeze the y-axis so we still see something
         _ax2.set_yscale("symlog")
     _fig.tight_layout()
 
@@ -789,7 +789,7 @@ def _(mo):
 
 @app.cell
 def _(HIGHLIGHT, MODEL, nn, plt, torch):
-    # 🔌 the activation functions, by name ("none" = no bend at all)
+    # the activation functions, by name ("none" = no bend at all)
     ACTIVATIONS = {"relu": nn.ReLU, "tanh": nn.Tanh, "sigmoid": nn.Sigmoid, None: nn.Identity}
 
 
@@ -799,7 +799,7 @@ def _(HIGHLIGHT, MODEL, nn, plt, torch):
         Example: make_network(4, hidden=5, layers=1, activation="tanh")
         → 4 bands go in, 5 tanh neurons in the middle, 1 LAI value comes out.
         """
-        parts = []  # the network is a stack of building blocks, like LEGO 🧱
+        parts = []  # the network is a stack of building blocks, like LEGO
         size = n_inputs  # how many numbers flow into the next layer
         for _ in range(layers):
             parts.append(nn.Linear(size, hidden))  # a layer of neurons: weighted sums + bias
@@ -824,7 +824,7 @@ def _(HIGHLIGHT, MODEL, nn, plt, torch):
             optimizer.zero_grad()
             loss.backward()  # 3: backpropagation
             optimizer.step()  # 4: adjust
-            # 👀 a quick look at the validation pixels. `no_grad` = "only look, don't learn"
+            # a quick look at the validation pixels. `no_grad` = "only look, don't learn"
             with torch.no_grad():
                 val_loss = loss_fn(model(X_val), y_val)
             history["train"].append(loss.item())
@@ -928,12 +928,12 @@ def _(
 
     _X_train, _y_train, _X_test, _y_test = to_tensors(train, test, ["NDVI"])
 
-    # 🥊 Contestant 1: a single neuron (0 hidden layers = linear regression)
+    # Contestant 1: a single neuron (0 hidden layers = linear regression)
     torch.manual_seed(0)
     _single = make_network(1, layers=0)
     train_model(_single, _X_train, _y_train, _X_test, _y_test)
 
-    # 🥊 Contestant 2: a network with one hidden layer (your settings)
+    # Contestant 2: a network with one hidden layer (your settings)
     torch.manual_seed(0)
     _net = make_network(1, hidden=hidden_neurons, activation=activation)
     train_model(_net, _X_train, _y_train, _X_test, _y_test)
@@ -1062,7 +1062,7 @@ def _(
     bands_4b = inputs_4b.value  # all settings come from the controls above
     _X_train, _y_train, _X_test, _y_test = to_tensors(train, test, bands_4b)
 
-    # 🏗️ build and train your network
+    # build and train your network
     torch.manual_seed(0)
     _net = make_network(
         len(bands_4b),
@@ -1072,7 +1072,7 @@ def _(
     )
     _history = train_model(_net, _X_train, _y_train, _X_test, _y_test, lr_4b.value, epochs_4b.value)
 
-    # 🔢 count all weights and biases in the network (numel = "number of elements")
+    # count all weights and biases in the network (numel = "number of elements")
     _n_weights = sum(p.numel() for p in _net.parameters())
 
     # the old champion from Part 2, on the same bands
@@ -1168,7 +1168,7 @@ def _(mo):
     We train a network with 64 hidden neurons on only 25 pixels. That network has 385 weights and biases, far more than 25 pixels can pin down.
     We use the test pixels for **validation**.
 
-    > 🕵️ **A small confession.** In Parts 4 and 5 we took a shortcut: we used the *same* pixels to watch the learning curves, to pick good settings, and to report the final score.
+    > **A small confession.** In Parts 4 and 5 we took a shortcut: we used the *same* pixels to watch the learning curves, to pick good settings, and to report the final score.
     > That makes the score a bit too optimistic, because we chose the settings that happened to work well on exactly these pixels.
     > In a real project you keep **three** groups: *training* pixels (to learn the weights), *validation* pixels (to choose settings and to stop training at the right moment), and *test* pixels that stay locked away until the very end.
 
@@ -1201,11 +1201,11 @@ def _(
     n_train_pixels = n_train_choice.value  # chosen with the slider above
     four_bands = ["B4", "B5", "B8", "B11"]
 
-    # 🎯 pick only a handful of training pixels at random
+    # pick only a handful of training pixels at random
     _small_train = train.sample(n_train_pixels, random_state=1)
     _X_small, _y_small, _X_val, _y_val = to_tensors(_small_train, test, four_bands)
 
-    # 🐘 a big network for so few pixels: what could possibly go wrong?
+    # a big network for so few pixels: what could possibly go wrong?
     torch.manual_seed(0)
     _big_net = make_network(len(four_bands), hidden=64, layers=1, activation="tanh")
     _history = train_model(_big_net, _X_small, _y_small, _X_val, _y_val, learning_rate=0.01, epochs=1000)
@@ -1272,7 +1272,7 @@ def _(mo):
     mo.md(r"""
     ## Part 6 (optional) · Random vs. spatial validation  ⏱ ~15 min
 
-    🚀 *Finished early? This part is optional. It shows how to test honestly whether a model also works in places it has never seen.*
+    *Finished early? This part is optional. It shows how to test honestly whether a model also works in places it has never seen.*
 
     🧑‍💻 **On your own**, if you have time left.
 
@@ -1315,7 +1315,7 @@ def _(mo):
 
 @app.cell
 def _(DATA, HIGHLIGHT, NearestNeighbors, df, is_test, mo, np, plt, region_choice, show):
-    # 🗺️ True/False for every pixel: is it inside the chosen test region?
+    # True/False for every pixel: is it inside the chosen test region?
     test_region = {
         "east": df.x >= 84,
         "west": df.x < 36,
@@ -1338,7 +1338,7 @@ def _(DATA, HIGHLIGHT, NearestNeighbors, df, is_test, mo, np, plt, region_choice
     _axes[0].legend(loc="lower left")
     _fig.tight_layout()
 
-    # plot 2: how far is each test pixel from its nearest training pixel? 📏
+    # plot 2: how far is each test pixel from its nearest training pixel?
     _xy = df[["x", "y"]]  # pixel positions
     _fig2, _ax = plt.subplots(figsize=(7, 3))
     for (_name, _mask), _c in zip(splits.items(), [DATA, HIGHLIGHT]):
@@ -1375,13 +1375,13 @@ def _(
     train_model,
     show,
 ):
-    # 🤖 our two contestants: (bands, hidden neurons, hidden layers, activation)
+    # our two contestants: (bands, hidden neurons, hidden layers, activation)
     networks = {
         "default (2 × 32, ReLU)": (all_bands, 32, 2, "relu"),
         "SNAP (1 × 5, tanh)": (snap_bands, 5, 1, "tanh"),
     }
 
-    # 🏋️ 2 networks × 2 splits = 4 trainings (this takes a few seconds, grab a coffee ☕)
+    # 2 networks × 2 splits = 4 trainings (this takes a few seconds, grab a coffee)
     r2_results = {}  # will look like {"SNAP (1 × 5, tanh)": {"random split": 0.8, ...}, ...}
     for _net_name, (_bands, _hidden, _layers, _act) in networks.items():
         r2_results[_net_name] = {}
@@ -1653,7 +1653,7 @@ def _(mo):
 def _(mo):
     mo.md(r"""
     ---
-    ### Appendix · Behind the scenes 🎬
+    ### Appendix · Behind the scenes
 
     The cell below draws all the schematic sketches you saw (the LAI layers, the straight line, the learning-rate valleys, …).
     You don't need it to understand the practical. It lives down here so that it does not get in the way. marimo doesn't mind where a cell sits: it figures out the right order by itself.
@@ -1663,7 +1663,7 @@ def _(mo):
 
 @app.cell(hide_code=True)
 def _(DATA, HIGHLIGHT, MODEL, np, plt):
-    # 🖍️ Behind the scenes: the code that draws the sketches in the explanations.
+    # Behind the scenes: the code that draws the sketches in the explanations.
     #    Purely for decoration, nothing here is needed for the models. Curious? Have a look!
     from matplotlib.patches import FancyBboxPatch, Ellipse, Rectangle
 
