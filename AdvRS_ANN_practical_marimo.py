@@ -10,7 +10,7 @@
 # ]
 #
 # [tool.marimo.runtime]
-# auto_instantiate = true
+# auto_instantiate = false
 # ///
 
 import marimo
@@ -38,7 +38,7 @@ def _(mo):
 
     | Part | What you do | How | Time |
     |---|---|---|---|
-    | 0 | Your mission, setup and background (LAI, PROSAIL) | 👥 together | 15 min |
+    | 0 | Your mission, setup and background (LAI, simulated data) | 👥 together | 15 min |
     | 1 | Look at the data | 👥 together | 7 min |
     | 2 | Linear regression: one band, then many bands | 👥 together, then 🧑‍💻 5 min on your own | 12 min |
     | 3 | The same regression as a single neuron | 👥 together, then 🧑‍💻 6 min on your own | 12 min |
@@ -49,12 +49,12 @@ def _(mo):
     **How to work with this notebook**
 
     * This is a **marimo** notebook. It is *reactive*: when you change a setting, every result that depends on it updates by itself.
-    * Each part starts with a green **▶ Run Part …** button. Nothing in that part runs before you click it. After that, the results update by themselves whenever you change a setting.
+    * ▶ **You run the cells yourself**, from top to bottom: click the ▶ arrow next to a cell, or click into the cell and press Shift + Enter. Nothing runs by itself at the start.
     * The practical switches between two modes. 👥 **Together**: we go through it step by step, so just follow along on your screen. 🧑‍💻 **Your turn**: you work on your own or with your neighbour for a fixed time. Then we compare results in a short 🔔 **check-in**. The guided parts get shorter as we go.
     * ✏️ marks a **task**: move a slider or pick an option, and watch what happens.
     * 💬 marks **questions**. Write your answers into the ✍️ cell right below. Click into the cell, replace *(your answer)* with your text, then click outside. marimo saves the notebook file automatically (press Ctrl/Cmd + S to be safe).
     * 🍪 **Hungry minds** at the very end collects extra questions. They are optional during the session and good for revising afterwards.
-    * You don't need to write code. Most of the code is hidden. The few code cells you see are the core of each model: the regression, the learning loop and the network. Do read them. Curious about the rest? Hover over a cell and click the eye icon to show its code.
+    * You don't need to write code, but you run it. Some cells only load files or draw figures: their code is hidden, and a short note above them says what they do. Run them like any other cell. The code that matters for the model stays visible, so do read it.
     """)
     return
 
@@ -71,7 +71,7 @@ def _(mo):
     The **biophysical processor** in SNAP turns every Sentinel-2 pixel into an LAI value. Inside, it is a small feedforward neural network,
     exactly the kind of model from the lecture: one hidden layer with 5 neurons (tanh) and one linear output neuron for LAI.
 
-    Its weights were learned from **simulated** data. A radiative transfer model (PROSAIL) produced the reflectance of many virtual canopies with known LAI.
+    Its weights were learned from **simulated** data: a computer model of plant canopies (PROSAIL) computed what Sentinel-2 would see for many virtual canopies with known LAI.
     The network learned to go back from reflectance to LAI. Since then, it is applied to Sentinel-2 images all over the world.
     """)
     return
@@ -80,7 +80,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(flow, show):
     show(flow([
-        ("PROSAIL", "simulate many canopies\nwith known LAI"),
+        ("Simulation", "many virtual canopies\nwith known LAI"),
         ("Sentinel-2 bands", "the reflectance the\nsatellite would see"),
         ("Neural network", "learns the way back:\nreflectance → LAI"),
         ("Every S2 pixel", "the trained network\nmakes an LAI map"),
@@ -93,7 +93,7 @@ def _(mo):
     mo.md(r"""
     ### Your version
 
-    You follow the same recipe: simulated Sentinel-2 reflectance from PROSAIL as input, LAI as output, and a small neural network in between.
+    You follow the same recipe: simulated Sentinel-2 reflectance as input, LAI as output, and a small neural network in between.
     The idea is the same as in SNAP. Only a few things are simpler:
 
     * SNAP also uses the sun and viewing angles as inputs. Our data have one fixed geometry, so we leave them out.
@@ -110,8 +110,11 @@ def _(mo):
 
     First we load the Python packages and the data. The data are a CSV file with one row per pixel.
 
-    * Click **▶ Load the data** below. If `lai_s2_landscape.csv` is in the same folder as this notebook, it is loaded from there.
-    * Otherwise, use the upload button that appears below.
+    ▶ **Run the three cells below**, one after the other. Their code is hidden:
+
+    1. the first loads the Python packages we need today,
+    2. the second prepares an upload button, in case the data file is missing,
+    3. the third reads `lai_s2_landscape.csv` and shows it as a table. If the file is not in the same folder as this notebook, use the upload button instead.
     """)
     return
 
@@ -139,21 +142,12 @@ def _():
     # make the plots a bit sharper and remove the box around them
     plt.rcParams.update({"figure.dpi": 110, "axes.spines.top": False, "axes.spines.right": False})
 
-    # the Sentinel-2 bands in our table, and the ones the SNAP processor uses
-    all_bands = ["B2", "B3", "B4", "B5", "B6", "B7", "B8", "B8A", "B11", "B12"]
-    snap_bands = ["B3", "B4", "B5", "B6", "B7", "B8A", "B11", "B12"]
-
 
     def show(fig):
         """Show a matplotlib figure in the notebook (and tidy up afterwards)."""
         out = mo.as_html(fig)
         plt.close(fig)  # close the figure, otherwise they pile up in memory
         return out
-
-
-    def start_button(label):
-        """A green button. Nothing in that part runs until you click it once."""
-        return mo.ui.button(value=False, on_click=lambda _: True, label=f"▶ {label}", kind="success")
 
 
     # A marimo rule you will see everywhere: names that start with an underscore,
@@ -170,31 +164,25 @@ def _():
         nn,
         np,
         os,
-        all_bands,
         pd,
         plt,
         show,
-        snap_bands,
-        start_button,
         torch,
     )
 
 
 @app.cell(hide_code=True)
-def _(mo, os, start_button):
+def _(mo, os):
     FILE = "lai_s2_landscape.csv"
     upload = mo.ui.file(filetypes=[".csv"], label="Upload lai_s2_landscape.csv")
-    load_button = start_button("Load the data")
 
     # show the upload button only if the file is NOT next to the notebook
-    mo.vstack([load_button] if os.path.exists(FILE) else [load_button, upload])
-    return FILE, load_button, upload
+    upload if not os.path.exists(FILE) else None
+    return FILE, upload
 
 
 @app.cell(hide_code=True)
-def _(FILE, io, load_button, mo, os, pd, upload):
-    mo.stop(not load_button.value, mo.md("*Click **▶ Load the data** above.*"))
-
+def _(FILE, io, mo, os, pd, upload):
     # Plan A: the file is in the same folder. Plan B: someone uploaded it.
     if os.path.exists(FILE):
         df = pd.read_csv(FILE)
@@ -303,21 +291,20 @@ def _(DATA, HIGHLIGHT, MODEL, df, pd, plt, show, mo):
 def _(flow, mo, show):
     mo.vstack([
         mo.md(r"""
-    ### Background 3 · Where do the data come from? PROSAIL in one minute
+    ### Background 3 · Where do the data come from?
 
-    **PROSAIL** is a radiative transfer model: a physics-based simulation of how sunlight interacts with leaves and soil.
-    It combines two models. **PROSPECT** describes how a single leaf reflects and transmits light. **SAIL** puts many leaves together into a canopy above the soil.
-    You choose the properties of the leaves, the canopy and the soil, and PROSAIL gives you the reflectance spectrum, which we then average into Sentinel-2 bands.
+    Measuring LAI in the field takes a lot of time, so there are never enough field data to train a network for every place on Earth.
+    SNAP therefore learned from a **simulation**. **PROSAIL** is a computer model of a plant canopy. You tell it what the canopy looks like,
+    for example how many leaves there are and how green they are, and it computes how much light the canopy would reflect in each Sentinel-2 band.
     """),
         show(flow([
-            ("You choose", "leaf: chlorophyll, water\ncanopy: LAI, leaf angles\nsoil brightness, sun angle"),
-            ("PROSPECT", "optical properties\nof one leaf"),
-            ("SAIL", "many leaves + soil\nform a canopy"),
-            ("Reflectance", "spectrum 400–2500 nm\n→ Sentinel-2 bands"),
-        ], title="PROSAIL: from canopy properties to reflectance", height=2.4)),
+            ("You set", "LAI, leaf greenness,\nsoil brightness"),
+            ("PROSAIL", "computes the light\nthe canopy reflects"),
+            ("One row of data", "Sentinel-2 reflectance\n+ the true LAI"),
+        ], title="One simulated pixel", height=2.4)),
         mo.md(r"""
-    The great advantage: in a simulation we **know the true LAI** of every canopy, and we can simulate as many as we like.
-    That is why SNAP was trained on PROSAIL simulations, and why we use them in this practical.
+    Repeat this for many different canopies, and you get a table: reflectance on one side, the true LAI on the other.
+    Our data were made exactly like this: 1500 simulated pixels. You don't need to know how PROSAIL works inside. For today, it is simply where our training data come from.
     """),
     ])
     return
@@ -339,22 +326,15 @@ def _(mo):
     👥 **Together** · We look at the data together. Follow along on your screen.
 
     Always look at your data before you model it. First: where are the pixels, and how does LAI change across the area?
+
+    ▶ **Run the cell below.** Its code is hidden: it draws two maps of our study area, one coloured by LAI and one by NDVI. Each dot is one pixel.
     """)
     return
 
 
 @app.cell(hide_code=True)
-def _(start_button):
-    # button that starts Part 1
-    run_p1 = start_button("Run Part 1")
-    run_p1
-    return (run_p1,)
-
-
-@app.cell(hide_code=True)
-def _(df, mo, plt, run_p1, show):
+def _(df, plt, show):
     # two maps side by side: left LAI, right NDVI (each dot is one pixel)
-    mo.stop(not run_p1.value, mo.md("*Click **▶ Run Part 1** above.*"))
     _fig, _axes = plt.subplots(1, 2, figsize=(11, 4.5))
     for _ax, _col in zip(_axes, ["LAI", "NDVI"]):
         # x and y give the position, the colour shows the value (yellow = low, green = high)
@@ -373,14 +353,15 @@ def _(df, mo, plt, run_p1, show):
 def _(mo):
     mo.md(r"""
     Next: how does LAI relate to NIR reflectance and to NDVI?
+
+    ▶ **Run the cell below.** Its code is hidden: it draws LAI against NIR reflectance (B8) and against NDVI, one dot per pixel.
     """)
     return
 
 
 @app.cell(hide_code=True)
-def _(DATA, df, mo, plt, run_p1, show):
+def _(DATA, df, plt, show):
     # two scatter plots: LAI against NIR (B8), and LAI against NDVI
-    mo.stop(not run_p1.value, mo.md("*Click **▶ Run Part 1** above.*"))
     _fig, _axes = plt.subplots(1, 2, figsize=(11, 4))
     for _ax, _col in zip(_axes, ["B8", "NDVI"]):
         _ax.scatter(df[_col], df.LAI, s=6, alpha=0.5, color=DATA)  # alpha = a bit see-through
@@ -438,17 +419,8 @@ def _(mo):
     return
 
 
-@app.cell(hide_code=True)
-def _(start_button):
-    # button that starts Part 2
-    run_p2 = start_button("Run Part 2")
-    run_p2
-    return (run_p2,)
-
-
-@app.cell(hide_code=True)
+@app.cell
 def _(df, mo, np):
-
     # Roll a dice for every pixel: a random number between 0 and 1.
     #    Below 0.3 → test pixel (about 30 %). Otherwise → training pixel.
     #    The seed (0) makes sure everyone in the room gets the SAME "random" split.
@@ -457,6 +429,9 @@ def _(df, mo, np):
 
     train = df[~is_test]  # ~ means "not": all pixels that are NOT test pixels
     test = df[is_test]
+
+    all_bands = ["B2", "B3", "B4", "B5", "B6", "B7", "B8", "B8A", "B11", "B12"]
+    snap_bands = ["B3", "B4", "B5", "B6", "B7", "B8A", "B11", "B12"]  # the bands SNAP uses
 
 
     def evaluate(y_true, y_pred):
@@ -484,7 +459,7 @@ def _(df, mo, np):
 
 
     mo.md(f"training pixels: **{len(train)}**, test pixels: **{len(test)}**")
-    return evaluate, is_test, results_table, test, train
+    return all_bands, evaluate, is_test, results_table, snap_bands, test, train
 
 
 @app.cell(hide_code=True)
@@ -498,7 +473,7 @@ def _(mo):
     return
 
 
-@app.cell(hide_code=True)
+@app.cell
 def _(all_bands, mo):
     band_sets = {
         "B8 (NIR)": ["B8"],
@@ -512,41 +487,34 @@ def _(all_bands, mo):
 
 
 @app.cell
-def _(LinearRegression, bands_choice, evaluate, test, train):
+def _(
+    DATA,
+    LinearRegression,
+    MODEL,
+    bands_choice,
+    df,
+    evaluate,
+    mo,
+    np,
+    pd,
+    plt,
+    results_table,
+    show,
+    test,
+    train,
+):
     bands = bands_choice.value  # the input band(s), chosen with the buttons above
 
     # The whole "learning" happens in this one line: find the best w's and b
     linreg = LinearRegression().fit(train[bands], train.LAI)
 
     # Now the exam: predict LAI for the test pixels the model has never seen
-    linreg_rmse, linreg_r2 = evaluate(test.LAI, linreg.predict(test[bands]))
-    return bands, linreg, linreg_r2, linreg_rmse
+    _rmse, _r2 = evaluate(test.LAI, linreg.predict(test[bands]))
 
-
-@app.cell(hide_code=True)
-def _(
-    DATA,
-    MODEL,
-    bands,
-    df,
-    linreg,
-    linreg_r2,
-    linreg_rmse,
-    mo,
-    np,
-    pd,
-    plt,
-    results_table,
-    run_p2,
-    show,
-    train,
-):
-    mo.stop(not run_p2.value, mo.md("*Click **▶ Run Part 2** above.*"))
-    # show the result: weights, the table, and (for one band) the line
     _text = mo.md(
         f"weights w: `{np.round(linreg.coef_, 2)}`, bias b: `{linreg.intercept_:.2f}`"
     )
-    _out = [_text, results_table([(f"linear regression {bands}", linreg_rmse, linreg_r2)])]
+    _out = [_text, results_table([(f"linear regression {bands}", _rmse, _r2)])]
 
     # With one input band we can draw the line. With 10 bands we'd need 11 dimensions…
     if len(bands) == 1:
@@ -623,7 +591,7 @@ def _(mo):
     return
 
 
-@app.cell(hide_code=True)
+@app.cell
 def _(torch):
     def to_tensors(train, test, bands):
         """Standardise the input bands and turn everything into PyTorch tensors.
@@ -685,7 +653,7 @@ def _(lr_sketch, mo, show):
     return
 
 
-@app.cell(hide_code=True)
+@app.cell
 def _(mo):
     lr_choice = mo.ui.radio(
         options={"0.001": 0.001, "0.1": 0.1, "0.9": 0.9, "1.1": 1.1},
@@ -697,20 +665,25 @@ def _(mo):
     return (lr_choice,)
 
 
-@app.cell(hide_code=True)
-def _(start_button):
-    # button that starts Part 3
-    run_p3 = start_button("Run Part 3")
-    run_p3
-    return (run_p3,)
-
-
 @app.cell
-def _(lr_choice, nn, test, to_tensors, torch, train):
+def _(
+    HIGHLIGHT,
+    LinearRegression,
+    MODEL,
+    lr_choice,
+    mo,
+    nn,
+    plt,
+    show,
+    test,
+    to_tensors,
+    torch,
+    train,
+):
     learning_rate = lr_choice.value  # chosen with the buttons above
     epochs = 50  # how many times we walk through all training pixels
 
-    X_b8, y_b8, _X_test, _y_test = to_tensors(train, test, ["B8"])
+    _X_train, _y_train, _X_test, _y_test = to_tensors(train, test, ["B8"])
 
     # Meet our neuron! 1 input (B8), 1 output (LAI): it computes ŷ = w · x + b
     torch.manual_seed(0)  # same random start for everyone
@@ -719,50 +692,30 @@ def _(lr_choice, nn, test, to_tensors, torch, train):
     _optimizer = torch.optim.SGD(neuron.parameters(), lr=learning_rate)  # SGD = plain gradient descent
     _loss_fn = nn.MSELoss()  # MSE = mean squared error, our "how wrong are we?" score
 
-    neuron_losses = []  # notebook to keep track of the loss…
-    neuron_ws = []  # …and of the weight w, after every epoch
+    _losses = []  # notebook to keep track of the loss…
+    _ws = []  # …and of the weight w, after every epoch
 
     # The learning loop: the same four steps, again and again
     for _epoch in range(epochs):
-        _y_pred = neuron(X_b8)  # 1. predict
-        _loss = _loss_fn(_y_pred, y_b8)  # 2. measure the error
+        _y_pred = neuron(_X_train)  # 1. predict
+        _loss = _loss_fn(_y_pred, _y_train)  # 2. measure the error
         _optimizer.zero_grad()  #    (wipe the blame from the last round, PyTorch would add it up otherwise)
         _loss.backward()  # 3. backpropagation: find the blame
         _optimizer.step()  # 4. adjust w and b a little bit
-        neuron_losses.append(_loss.item())  # .item() turns a 1-number tensor into a normal number
-        neuron_ws.append(neuron.weight.item())
-    return X_b8, epochs, learning_rate, neuron, neuron_losses, neuron_ws, y_b8
+        _losses.append(_loss.item())  # .item() turns a 1-number tensor into a normal number
+        _ws.append(neuron.weight.item())
 
-
-@app.cell(hide_code=True)
-def _(
-    HIGHLIGHT,
-    LinearRegression,
-    MODEL,
-    X_b8,
-    epochs,
-    learning_rate,
-    mo,
-    neuron,
-    neuron_losses,
-    neuron_ws,
-    plt,
-    run_p3,
-    show,
-    y_b8,
-):
-    mo.stop(not run_p3.value, mo.md("*Click **▶ Run Part 3** above.*"))
     _w = neuron.weight.item()
     _b = neuron.bias.item()
 
     # The finish line: the same line, found directly (no steps) by linear regression
-    _check = LinearRegression().fit(X_b8.numpy(), y_b8.numpy())
+    _check = LinearRegression().fit(_X_train.numpy(), _y_train.numpy())
     _w_check = _check.coef_[0][0]
     _b_check = _check.intercept_[0]
 
     # left plot: the loss over the epochs
     _fig, (_ax, _ax2) = plt.subplots(1, 2, figsize=(11, 3.8))
-    _ax.plot(neuron_losses, color=MODEL, lw=2)
+    _ax.plot(_losses, color=MODEL, lw=2)
     _ax.set_xlabel("epoch")
     _ax.set_ylabel("training loss (MSE)")
     _ax.set_title(f"loss, learning rate = {learning_rate}")
@@ -771,11 +724,11 @@ def _(
     # right plot: the weight w over the epochs, with the finish line in grey
     _ax2.axhline(_w_check, color="grey", ls="--", lw=1)
     _ax2.text(epochs - 1, _w_check, "  w of the linear regression", va="bottom", ha="right", fontsize=9, color="grey")
-    _ax2.plot(neuron_ws, "-o", color=HIGHLIGHT, lw=1.5, ms=3)
+    _ax2.plot(_ws, "-o", color=HIGHLIGHT, lw=1.5, ms=3)
     _ax2.set_xlabel("epoch")
     _ax2.set_ylabel("weight w")
     _ax2.set_title("how the weight w changes")
-    if abs(neuron_ws[-1]) > 10:  # training exploded: squeeze the y-axis so we still see something
+    if abs(_ws[-1]) > 10:  # training exploded: squeeze the y-axis so we still see something
         _ax2.set_yscale("symlog")
     _fig.tight_layout()
 
@@ -787,7 +740,7 @@ def _(
     | linear regression | {_w_check:.3f} | {_b_check:.3f} |
     | single neuron after {epochs} epochs | {_w:.3f} | {_b:.3f} |
 
-    training loss after {epochs} epochs: **{neuron_losses[-1]:.3f}**
+    training loss after {epochs} epochs: **{_losses[-1]:.3f}**
     """),
     ])
     return
@@ -841,7 +794,7 @@ def _(mo):
 
 
 @app.cell
-def _(nn, torch):
+def _(HIGHLIGHT, MODEL, nn, plt, torch):
     # the activation functions, by name ("none" = no bend at all)
     ACTIVATIONS = {"relu": nn.ReLU, "tanh": nn.Tanh, "sigmoid": nn.Sigmoid, None: nn.Identity}
 
@@ -883,11 +836,8 @@ def _(nn, torch):
             history["train"].append(loss.item())
             history["val"].append(val_loss.item())
         return history
-    return make_network, train_model
 
 
-@app.cell(hide_code=True)
-def _(HIGHLIGHT, MODEL, plt, torch):
     def plot_history(history, title="", log=True, ylim=None, mark_epoch=None):
         """Draw the learning curves: training and validation loss over the epochs."""
         fig, ax = plt.subplots(figsize=(6.5, 4))
@@ -910,7 +860,7 @@ def _(HIGHLIGHT, MODEL, plt, torch):
         """Ask a trained model for LAI values. Returns a plain array of numbers."""
         with torch.no_grad():  # only predicting, not learning
             return model(X).numpy().ravel()
-    return plot_history, predict
+    return make_network, plot_history, predict, train_model
 
 
 @app.cell(hide_code=True)
@@ -944,7 +894,7 @@ def _(activation_sketch, mo, show):
     return
 
 
-@app.cell(hide_code=True)
+@app.cell
 def _(mo):
     hidden_4a = mo.ui.slider(steps=[1, 2, 4, 16, 64], value=16, label="**Hidden neurons**", show_value=True)
     activation_4a = mo.ui.radio(
@@ -957,17 +907,8 @@ def _(mo):
     return activation_4a, hidden_4a
 
 
-@app.cell(hide_code=True)
-def _(start_button):
-    # button that starts Part 4a
-    run_p4a = start_button("Run Part 4a")
-    run_p4a
-    return (run_p4a,)
-
-
-@app.cell(hide_code=True)
+@app.cell
 def _(
-    run_p4a,
     DATA,
     HIGHLIGHT,
     MODEL,
@@ -988,7 +929,6 @@ def _(
     train,
     train_model,
 ):
-    mo.stop(not run_p4a.value, mo.md("*Click **▶ Run Part 4a** above.*"))
     hidden_neurons = hidden_4a.value  # chosen with the slider above
     activation = activation_4a.value  # chosen with the buttons above
 
@@ -1075,7 +1015,7 @@ def _(mo):
     return
 
 
-@app.cell(hide_code=True)
+@app.cell
 def _(all_bands, mo, snap_bands):
     inputs_4b = mo.ui.radio(
         options={"all 10 bands": all_bands, "SNAP bands (B3–B7, B8A, B11, B12)": snap_bands},
@@ -1101,17 +1041,8 @@ def _(all_bands, mo, snap_bands):
     return activation_4b, epochs_4b, hidden_4b, inputs_4b, layers_4b, lr_4b
 
 
-@app.cell(hide_code=True)
-def _(start_button):
-    # button that starts Part 4b
-    run_p4b = start_button("Run Part 4b")
-    run_p4b
-    return (run_p4b,)
-
-
-@app.cell(hide_code=True)
+@app.cell
 def _(
-    run_p4b,
     DATA,
     LinearRegression,
     activation_4b,
@@ -1134,7 +1065,6 @@ def _(
     train,
     train_model,
 ):
-    mo.stop(not run_p4b.value, mo.md("*Click **▶ Run Part 4b** above.*"))
     bands_4b = inputs_4b.value  # all settings come from the controls above
     _X_train, _y_train, _X_test, _y_test = to_tensors(train, test, bands_4b)
 
@@ -1253,24 +1183,15 @@ def _(mo):
     return
 
 
-@app.cell(hide_code=True)
+@app.cell
 def _(mo):
     n_train_choice = mo.ui.slider(steps=[25, 50, 100, 300, 1000], value=25, label="**Training pixels**", show_value=True)
     n_train_choice
     return (n_train_choice,)
 
 
-@app.cell(hide_code=True)
-def _(start_button):
-    # button that starts Part 5
-    run_p5 = start_button("Run Part 5")
-    run_p5
-    return (run_p5,)
-
-
-@app.cell(hide_code=True)
+@app.cell
 def _(
-    run_p5,
     make_network,
     mo,
     n_train_choice,
@@ -1283,7 +1204,6 @@ def _(
     train,
     train_model,
 ):
-    mo.stop(not run_p5.value, mo.md("*Click **▶ Run Part 5** above.*"))
     n_train_pixels = n_train_choice.value  # chosen with the slider above
     four_bands = ["B4", "B5", "B8", "B11"]
 
@@ -1383,7 +1303,7 @@ def _(mo):
     return
 
 
-@app.cell(hide_code=True)
+@app.cell
 def _(mo):
     region_choice = mo.ui.dropdown(
         options={
@@ -1399,16 +1319,8 @@ def _(mo):
     return (region_choice,)
 
 
-@app.cell(hide_code=True)
-def _(start_button):
-    # button that starts Part 6
-    run_p6 = start_button("Run Part 6")
-    run_p6
-    return (run_p6,)
-
-
-@app.cell(hide_code=True)
-def _(df, is_test, region_choice):
+@app.cell
+def _(DATA, HIGHLIGHT, NearestNeighbors, df, is_test, mo, np, plt, region_choice, show):
     # True/False for every pixel: is it inside the chosen test region?
     test_region = {
         "east": df.x >= 84,
@@ -1419,12 +1331,7 @@ def _(df, is_test, region_choice):
 
     # the two ways to pick test pixels, side by side
     splits = {"random split": is_test, "spatial split": test_region}
-    return (splits,)
 
-
-@app.cell(hide_code=True)
-def _(DATA, HIGHLIGHT, NearestNeighbors, df, mo, np, plt, run_p6, show, splits):
-    mo.stop(not run_p6.value, mo.md("*Click **▶ Run Part 6** above.*"))
     # map 1: where are the training and test pixels?
     _fig, _axes = plt.subplots(1, 2, figsize=(10, 4.5))
     for _ax, (_name, _mask) in zip(_axes, splits.items()):
@@ -1452,10 +1359,10 @@ def _(DATA, HIGHLIGHT, NearestNeighbors, df, mo, np, plt, run_p6, show, splits):
     _ax.legend(frameon=False, fontsize=9)
     _fig2.tight_layout()
     mo.vstack([show(_fig), show(_fig2)])
-    return
+    return (splits,)
 
 
-@app.cell(hide_code=True)
+@app.cell
 def _(
     DATA,
     HIGHLIGHT,
@@ -1467,7 +1374,6 @@ def _(
     pd,
     plt,
     predict,
-    run_p6,
     snap_bands,
     splits,
     to_tensors,
@@ -1475,7 +1381,6 @@ def _(
     train_model,
     show,
 ):
-    mo.stop(not run_p6.value, mo.md("*Click **▶ Run Part 6** above.*"))
     # our two contestants: (bands, hidden neurons, hidden layers, activation)
     networks = {
         "default (2 × 32, ReLU)": (all_bands, 32, 2, "relu"),
