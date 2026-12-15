@@ -139,6 +139,10 @@ def _():
     # make the plots a bit sharper and remove the box around them
     plt.rcParams.update({"figure.dpi": 110, "axes.spines.top": False, "axes.spines.right": False})
 
+    # the Sentinel-2 bands in our table, and the ones the SNAP processor uses
+    all_bands = ["B2", "B3", "B4", "B5", "B6", "B7", "B8", "B8A", "B11", "B12"]
+    snap_bands = ["B3", "B4", "B5", "B6", "B7", "B8A", "B11", "B12"]
+
 
     def show(fig):
         """Show a matplotlib figure in the notebook (and tidy up afterwards)."""
@@ -166,9 +170,11 @@ def _():
         nn,
         np,
         os,
+        all_bands,
         pd,
         plt,
         show,
+        snap_bands,
         start_button,
         torch,
     )
@@ -441,8 +447,7 @@ def _(start_button):
 
 
 @app.cell(hide_code=True)
-def _(df, mo, np, run_p2):
-    mo.stop(not run_p2.value, mo.md("*Click **▶ Run Part 2** above.*"))
+def _(df, mo, np):
 
     # Roll a dice for every pixel: a random number between 0 and 1.
     #    Below 0.3 → test pixel (about 30 %). Otherwise → training pixel.
@@ -452,9 +457,6 @@ def _(df, mo, np, run_p2):
 
     train = df[~is_test]  # ~ means "not": all pixels that are NOT test pixels
     test = df[is_test]
-
-    all_bands = ["B2", "B3", "B4", "B5", "B6", "B7", "B8", "B8A", "B11", "B12"]
-    snap_bands = ["B3", "B4", "B5", "B6", "B7", "B8A", "B11", "B12"]  # the bands SNAP uses
 
 
     def evaluate(y_true, y_pred):
@@ -482,7 +484,7 @@ def _(df, mo, np, run_p2):
 
 
     mo.md(f"training pixels: **{len(train)}**, test pixels: **{len(test)}**")
-    return all_bands, evaluate, is_test, results_table, snap_bands, test, train
+    return evaluate, is_test, results_table, test, train
 
 
 @app.cell(hide_code=True)
@@ -535,9 +537,11 @@ def _(
     pd,
     plt,
     results_table,
+    run_p2,
     show,
     train,
 ):
+    mo.stop(not run_p2.value, mo.md("*Click **▶ Run Part 2** above.*"))
     # show the result: weights, the table, and (for one band) the line
     _text = mo.md(
         f"weights w: `{np.round(linreg.coef_, 2)}`, bias b: `{linreg.intercept_:.2f}`"
@@ -702,8 +706,7 @@ def _(start_button):
 
 
 @app.cell
-def _(lr_choice, mo, nn, run_p3, test, to_tensors, torch, train):
-    mo.stop(not run_p3.value, mo.md("*Click **▶ Run Part 3** above.*"))
+def _(lr_choice, nn, test, to_tensors, torch, train):
     learning_rate = lr_choice.value  # chosen with the buttons above
     epochs = 50  # how many times we walk through all training pixels
 
@@ -744,9 +747,11 @@ def _(
     neuron_losses,
     neuron_ws,
     plt,
+    run_p3,
     show,
     y_b8,
 ):
+    mo.stop(not run_p3.value, mo.md("*Click **▶ Run Part 3** above.*"))
     _w = neuron.weight.item()
     _b = neuron.bias.item()
 
@@ -1403,8 +1408,7 @@ def _(start_button):
 
 
 @app.cell(hide_code=True)
-def _(DATA, HIGHLIGHT, NearestNeighbors, df, is_test, mo, np, plt, region_choice, run_p6, show):
-    mo.stop(not run_p6.value, mo.md("*Click **▶ Run Part 6** above.*"))
+def _(df, is_test, region_choice):
     # True/False for every pixel: is it inside the chosen test region?
     test_region = {
         "east": df.x >= 84,
@@ -1415,7 +1419,12 @@ def _(DATA, HIGHLIGHT, NearestNeighbors, df, is_test, mo, np, plt, region_choice
 
     # the two ways to pick test pixels, side by side
     splits = {"random split": is_test, "spatial split": test_region}
+    return (splits,)
 
+
+@app.cell(hide_code=True)
+def _(DATA, HIGHLIGHT, NearestNeighbors, df, mo, np, plt, run_p6, show, splits):
+    mo.stop(not run_p6.value, mo.md("*Click **▶ Run Part 6** above.*"))
     # map 1: where are the training and test pixels?
     _fig, _axes = plt.subplots(1, 2, figsize=(10, 4.5))
     for _ax, (_name, _mask) in zip(_axes, splits.items()):
@@ -1443,7 +1452,7 @@ def _(DATA, HIGHLIGHT, NearestNeighbors, df, is_test, mo, np, plt, region_choice
     _ax.legend(frameon=False, fontsize=9)
     _fig2.tight_layout()
     mo.vstack([show(_fig), show(_fig2)])
-    return (splits,)
+    return
 
 
 @app.cell(hide_code=True)
@@ -1458,6 +1467,7 @@ def _(
     pd,
     plt,
     predict,
+    run_p6,
     snap_bands,
     splits,
     to_tensors,
@@ -1465,6 +1475,7 @@ def _(
     train_model,
     show,
 ):
+    mo.stop(not run_p6.value, mo.md("*Click **▶ Run Part 6** above.*"))
     # our two contestants: (bands, hidden neurons, hidden layers, activation)
     networks = {
         "default (2 × 32, ReLU)": (all_bands, 32, 2, "relu"),
